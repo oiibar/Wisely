@@ -41,6 +41,20 @@ describe('CsrfOriginMiddleware', () => {
     ).toHaveBeenCalled();
   });
 
+  it('treats loopback aliases of an allowed localhost origin as allowed', () => {
+    for (const origin of ['http://127.0.0.1:3200', 'http://[::1]:3200']) {
+      expect(run({ method: 'POST', headers: { cookie: 'a=b', origin } })).toHaveBeenCalled();
+    }
+  });
+
+  it('does not widen loopback to another port or scheme', () => {
+    for (const origin of ['http://127.0.0.1:3100', 'https://localhost:3200']) {
+      expect(() => run({ method: 'POST', headers: { cookie: 'a=b', origin } })).toThrow(
+        ForbiddenException,
+      );
+    }
+  });
+
   it('rejects a foreign origin', () => {
     expect(() =>
       run({ method: 'POST', headers: { cookie: 'a=b', origin: 'https://evil.test' } }),
