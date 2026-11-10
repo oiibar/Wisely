@@ -37,15 +37,15 @@ export class TransactionController {
 
   @Get('pagination')
   @UseGuards(JwtAuthGuard)
-  findAllWithPaginatoin(
-    @Req() req,
-    @Query('page') page: number = 1,
-    @Query('limit') limit: number = 3,
+  findAllWithPagination(
+      @Req() req,
+      @Query('page') page: number = 1,
+      @Query('limit') limit: number = 3,
   ) {
     return this.transactionService.findAllWithPagination(
-      +req.user.id,
-      +page,
-      +limit,
+        +req.user.id,
+        page,
+        limit,
     );
   }
 
@@ -55,22 +55,22 @@ export class TransactionController {
     return this.transactionService.findAll(+req.user.id);
   }
 
-  @Get(':type/:id')
+  @Get(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   findOne(@Param('id') id: string) {
     return this.transactionService.findOne(+id);
   }
 
-  @Patch(':type/:id')
+  @Patch(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   update(
-    @Param('id') id: string,
-    @Body() updateTransactionDto: UpdateTransactionDto,
+      @Param('id') id: string,
+      @Body() updateTransactionDto: UpdateTransactionDto,
   ) {
     return this.transactionService.update(+id, updateTransactionDto);
   }
 
-  @Delete(':type/:id')
+  @Delete(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   remove(@Param('id') id: string) {
     return this.transactionService.remove(+id);

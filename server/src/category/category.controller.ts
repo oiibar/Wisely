@@ -34,22 +34,22 @@ export class CategoryController {
     return this.categoryService.findAll(+req.user.id);
   }
 
-  @Get(':type/:id')
+  @Get(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   findOne(@Param('id') id: string) {
     return this.categoryService.findOne(+id);
   }
 
-  @Patch(':type/:id')
+  @Patch(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   update(
-    @Param('id') id: string,
-    @Body() updateCategoryDto: UpdateCategoryDto,
+      @Param('id') id: string,
+      @Body() updateCategoryDto: UpdateCategoryDto,
   ) {
     return this.categoryService.update(+id, updateCategoryDto);
   }
 
-  @Delete(':type/:id')
+  @Delete(':id')
   @UseGuards(JwtAuthGuard, AuthorGuard)
   remove(@Param('id') id: string) {
     return this.categoryService.remove(+id);

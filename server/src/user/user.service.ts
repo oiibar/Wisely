@@ -20,20 +20,28 @@ export class UserService {
         email: createUserDto.email,
       },
     });
-    if (existsUser)
+
+    if (existsUser) {
       throw new BadRequestException('User with this email already exists');
+    }
 
-    const user = await this.userRepository.save({
-      email: createUserDto.email,
-      password: await argon2.hash(createUserDto.password),
-    });
+    const hashedPassword = await argon2.hash(createUserDto.password);
 
-    const token = this.jwtService.sign({ email: createUserDto.email });
+    try {
+      const user = await this.userRepository.save({
+        email: createUserDto.email,
+        password: hashedPassword,
+      });
 
-    return { user, token };
+      const token = this.jwtService.sign({ email: createUserDto.email });
+
+      return { user, token };
+    } catch (error) {
+      throw new BadRequestException('Error saving the user');
+    }
   }
 
   async findOne(email: string): Promise<User | undefined> {
-    return await this.userRepository.findOne({ where: { email } });
+    return this.userRepository.findOne({ where: { email } });
   }
 }

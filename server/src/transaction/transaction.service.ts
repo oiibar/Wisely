@@ -12,110 +12,85 @@ import { Repository } from 'typeorm';
 @Injectable()
 export class TransactionService {
   constructor(
-    @InjectRepository(Transaction)
-    private readonly transactionRepository: Repository<Transaction>,
+      @InjectRepository(Transaction)
+      private readonly transactionRepository: Repository<Transaction>,
   ) {}
 
   async create(createTransactionDto: CreateTransactionDto, id: number) {
-    const newTransaction = {
+    const newTransaction = this.transactionRepository.create({
       title: createTransactionDto.title,
       amount: createTransactionDto.amount,
       type: createTransactionDto.type,
       category: { id: +createTransactionDto.category.id },
       user: { id },
-    };
+    });
 
-    if (!newTransaction) {
-      throw new BadRequestException('Something went wrong!');
+    try {
+      return await this.transactionRepository.save(newTransaction);
+    } catch (error) {
+      throw new BadRequestException('Something went wrong during transaction creation!');
     }
-
-    return await this.transactionRepository.save(newTransaction);
   }
 
   async findAll(id: number) {
     return await this.transactionRepository.find({
-      where: {
-        user: {
-          id,
-        },
-      },
-      relations: {
-        category: true,
-      },
-      order: {
-        created_at: 'DESC',
-      },
+      where: { user: { id } },
+      relations: { category: true },
+      order: { created_at: 'DESC' },
     });
   }
 
   async findOne(id: number) {
-    const transaction = await this.transactionRepository.findOne({
-      where: {
-        id,
-      },
-      relations: {
-        user: true,
-        category: true,
-      },
-    });
-
-    if (!transaction) throw new NotFoundException('Transaction not found!');
-
-    return transaction;
+    try {
+      return this.transactionRepository.findOneOrFail({
+        where: { id },
+        relations: { user: true, category: true },
+      });
+    } catch (error) {
+      throw new NotFoundException('Transaction not found!');
+    }
   }
 
   async update(id: number, updateTransactionDto: UpdateTransactionDto) {
-    const transaction = await this.transactionRepository.findOne({
-      where: {
-        id,
-      },
-    });
-
+    const transaction = await this.transactionRepository.findOne({ where: { id } });
     if (!transaction) throw new NotFoundException('Transaction not found!');
 
-    return await this.transactionRepository.update(id, updateTransactionDto);
+    await this.transactionRepository.update(id, updateTransactionDto);
+    return { message: 'Transaction updated successfully' };
   }
 
   async remove(id: number) {
-    const transaction = await this.transactionRepository.findOne({
-      where: {
-        id,
-      },
-    });
-
+    const transaction = await this.transactionRepository.findOne({ where: { id } });
     if (!transaction) throw new NotFoundException('Transaction not found!');
 
-    return await this.transactionRepository.delete(id);
+    await this.transactionRepository.delete(id);
+    return { message: 'Transaction deleted successfully' };
   }
 
   async findAllWithPagination(id: number, page: number, limit: number) {
-    const transactions = await this.transactionRepository.find({
-      where: {
-        user: { id },
-      },
-      relations: {
-        category: true,
-      },
-      order: {
-        created_at: 'DESC',
-      },
+    const [transactions, total] = await this.transactionRepository.findAndCount({
+      where: { user: { id } },
+      relations: { category: true },
+      order: { created_at: 'DESC' },
       take: limit,
       skip: (page - 1) * limit,
     });
 
-    return transactions;
+    return {
+      transactions,
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    };
   }
 
   async findAllByType(id: number, type: string) {
     const transactions = await this.transactionRepository.find({
-      where: {
-        user: { id },
-        type,
-      },
+      where: { user: { id }, type },
     });
 
     const total = transactions.reduce((acc, obj) => acc + obj.amount, 0);
-
-    return total;
+    return { totalAmount: total };
   }
 }

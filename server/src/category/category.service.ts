@@ -12,58 +12,49 @@ import { InjectRepository } from '@nestjs/typeorm';
 @Injectable()
 export class CategoryService {
   constructor(
-    @InjectRepository(Category)
-    private readonly categoryRepository: Repository<Category>,
+      @InjectRepository(Category)
+      private readonly categoryRepository: Repository<Category>,
   ) {}
 
   async create(createCategoryDto: CreateCategoryDto, id: number) {
-    const isExist = await this.categoryRepository.findBy({
-      user: { id },
-      title: createCategoryDto.title,
+    const isExist = await this.categoryRepository.findOne({
+      where: { user: { id }, title: createCategoryDto.title },
     });
 
-    if (isExist.length) {
-      throw new BadRequestException('This category already exists!');
+    if (isExist) {
+      throw new BadRequestException(`Category "${createCategoryDto.title}" already exists.`);
     }
 
-    const newCategory = {
+    const newCategory = this.categoryRepository.create({
       title: createCategoryDto.title,
       user: { id },
-    };
+    });
 
     return await this.categoryRepository.save(newCategory);
   }
 
   async findAll(id: number) {
     return await this.categoryRepository.find({
-      where: {
-        user: { id },
-      },
-      relations: {
-        transactions: true,
-      },
+      where: { user: { id } },
+      relations: ['transactions'],  // Can be optimized or paginated for large datasets
     });
   }
 
   async findOne(id: number) {
-    const category = await this.categoryRepository.findOne({
-      where: { id },
-      relations: {
-        user: true,
-        transactions: true,
-      },
-    });
-
-    if (!category) throw new NotFoundException('Category not found!');
-
-    return category;
+    try {
+      return this.categoryRepository.findOneOrFail({
+        where: { id },
+        relations: ['user', 'transactions'],
+      });
+    } catch (error) {
+      throw new NotFoundException('Category not found!');
+    }
   }
 
   async update(id: number, updateCategoryDto: UpdateCategoryDto) {
     const category = await this.categoryRepository.findOne({
-      where: { id },
+      where: {id}
     });
-
     if (!category) throw new NotFoundException('Category not found!');
 
     return await this.categoryRepository.update(id, updateCategoryDto);
@@ -71,9 +62,8 @@ export class CategoryService {
 
   async remove(id: number) {
     const category = await this.categoryRepository.findOne({
-      where: { id },
+      where: {id}
     });
-
     if (!category) throw new NotFoundException('Category not found!');
 
     return await this.categoryRepository.delete(id);
