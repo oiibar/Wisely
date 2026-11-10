@@ -20,7 +20,9 @@ export class CsrfOriginMiddleware implements NestMiddleware {
   private readonly allowed: Set<string>;
 
   constructor(config: AppConfigService) {
-    this.allowed = new Set([config.get('appUrl'), ...config.get('corsOrigins')].map(normalize));
+    this.allowed = new Set(
+      [config.get('appUrl'), ...config.get('corsOrigins')].map(normalize).flatMap(loopbackAliases),
+    );
   }
 
   use(req: Request, _res: Response, next: NextFunction) {
@@ -39,6 +41,24 @@ export class CsrfOriginMiddleware implements NestMiddleware {
 
 function normalize(origin: string): string {
   return origin.trim().replace(/\/+$/, '').toLowerCase();
+}
+
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/**
+ * localhost, 127.0.0.1 and [::1] are the same machine, and people open the
+ * app under any of them. An allowed loopback origin therefore allows its
+ * aliases on the same scheme and port. Non-loopback origins are unchanged.
+ */
+function loopbackAliases(origin: string): string[] {
+  try {
+    const url = new URL(origin);
+    if (!LOOPBACK_HOSTS.includes(url.hostname)) return [origin];
+    const port = url.port ? `:${url.port}` : '';
+    return LOOPBACK_HOSTS.map((host) => `${url.protocol}//${host}${port}`);
+  } catch {
+    return [origin];
+  }
 }
 
 function refererOrigin(referer: string | undefined): string | undefined {

@@ -105,7 +105,10 @@ same-origin only.
 **CSRF:** `CsrfOriginMiddleware` rejects cookie-bearing `POST`, `PATCH`,
 `PUT` and `DELETE` requests whose `Origin` (or `Referer`) is not `APP_URL`
 or in `CORS_ORIGINS`. Requests without cookies (Bearer API clients) are not
-CSRF-relevant and pass.
+CSRF-relevant and pass. A loopback origin (`localhost`, `127.0.0.1`,
+`[::1]`) also allows its loopback aliases on the same scheme and port, so the
+local stack works however it is opened. Any other host, such as a LAN IP,
+must be listed in `CORS_ORIGINS`.
 
 **Client IPs:** the API trusts exactly one proxy hop (`TRUST_PROXY=true`).
 Caddy and the web container's nginx both overwrite `X-Forwarded-For`, so a
