@@ -1,0 +1,19 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Local database backups
+backups/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Never commit certificates or keys
+*.pem
+*.key
+
+# Deployment marker
+.deployed-version

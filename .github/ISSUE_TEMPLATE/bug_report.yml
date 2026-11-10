@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: Request ID
+      description: The X-Request-Id header of the failing response, if available (DevTools, Network tab).
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: browser and version, OS, deployed version or commit
+  - type: markdown
+    attributes:
+      value: '**Security issues:** please do not file them here. See SECURITY.md.'
