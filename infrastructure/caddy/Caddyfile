@@ -1,0 +1,52 @@
+# Production edge: TLS termination (automatic Let's Encrypt certificates and
+# renewal), compression, HSTS and routing.
+#
+#   /api/*   -> API (direct; the web container's own /api proxy is only used locally)
+#   /metrics -> blocked from the internet (scrape it on the private network)
+#   *        -> web (nginx serving the static SPA with CSP and security headers)
+
+{
+	email {$ACME_EMAIL}
+	# Structured access logs to stdout; collected by Docker's log driver.
+	log {
+		output stdout
+		format json
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	@metrics path /metrics /metrics/*
+	respond @metrics 404
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:4000 {
+			# Caddy overwrites X-Forwarded-For with the real client IP, so the
+			# API trusts exactly one proxy hop (TRUST_PROXY=true).
+			header_up X-Request-Id {http.request.uuid}
+			health_uri /api/v1/health/live
+			health_interval 15s
+			# CSV export streams; flush immediately.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:8080 {
+			health_uri /healthz
+			health_interval 15s
+		}
+	}
+}
+
+# Redirect www to the apex domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

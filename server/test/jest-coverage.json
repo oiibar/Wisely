@@ -1,0 +1,20 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "(src/.*\\.spec\\.ts|test/.*\\.e2e-spec\\.ts)$",
+  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+  "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "globalSetup": "<rootDir>/test/global-setup.ts",
+  "testTimeout": 30000,
+  "collectCoverageFrom": [
+    "src/**/*.ts",
+    "!src/**/*.spec.ts",
+    "!src/main.ts",
+    "!src/instrument.ts",
+    "!src/database/seed.ts",
+    "!src/database/data-source.ts",
+    "!src/database/migrations/**"
+  ],
+  "coverageDirectory": "<rootDir>/coverage"
+}

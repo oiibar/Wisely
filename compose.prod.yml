@@ -1,0 +1,80 @@
+# Production overrides. Usage on the server:
+#
+#   docker compose -f compose.yml -f compose.prod.yml up -d --wait
+#
+# Differences from local:
+#   - Caddy terminates TLS on :80/:443; no other service publishes a port.
+#   - Secure cookies, real SMTP, Swagger disabled, strong DB password required.
+#   - Mailpit is not started.
+#   - Log rotation on every service.
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    logging: *logging
+
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a strong POSTGRES_PASSWORD}
+    logging: *logging
+
+  mailpit:
+    profiles: ["dev-only"]
+
+  migrate:
+    environment:
+      NODE_ENV: production
+
+  api:
+    ports: !reset []
+    depends_on: !override
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      APP_URL: https://${DOMAIN}
+      CORS_ORIGINS: https://${DOMAIN}
+      TRUST_PROXY: "true"
+      COOKIE_SECURE: "true"
+      SWAGGER_ENABLED: "false"
+      MAIL_TRANSPORT: smtp
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD}
+    logging: *logging
+
+  web:
+    ports: !reset []
+    build:
+      args:
+        SITE_URL: https://${DOMAIN}
+    logging: *logging
+
+volumes:
+  caddy_data:
+  caddy_config:
