@@ -1,0 +1,14 @@
+# Gitleaks configuration used by CI (gitleaks/gitleaks-action) and local scans.
+# Only reviewed false positives are allowlisted here; everything else uses the
+# default rules.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Reviewed false positives"
+# Note: commit c9c6c46 contains a real database password (see SECURITY.md).
+# It is deliberately NOT allowlisted: a full-history scan should keep failing
+# until the owner has rotated the credential and decided how to handle history.
+# Fixed, non-secret JWT key used only by the test suite.
+paths = ['''server/test/setup-env\.ts''']

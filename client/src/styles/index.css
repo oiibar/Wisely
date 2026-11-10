@@ -1,0 +1,80 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens. Dark is the default; light follows the system
+   preference. Contrast pairs meet WCAG AA. */
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg: 11 15 20;
+    --surface: 19 25 33;
+    --raised: 28 36 47;
+    --border: 48 59 74;
+    --fg: 231 236 242;
+    --muted: 150 163 180;
+    --accent: 86 196 160;
+    --accent-fg: 6 23 18;
+    --danger: 244 113 113;
+    --warn: 245 190 85;
+    --ok: 86 196 160;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: 246 248 250;
+      --surface: 255 255 255;
+      --raised: 238 242 246;
+      --border: 208 215 224;
+      --fg: 17 24 33;
+      --muted: 82 94 110;
+      --accent: 10 122 92;
+      --accent-fg: 255 255 255;
+      --danger: 190 40 40;
+      --warn: 150 95 0;
+      --ok: 10 122 92;
+    }
+  }
+
+  html {
+    @apply bg-bg text-fg antialiased;
+  }
+
+  body {
+    @apply min-h-screen bg-bg font-sans text-fg;
+  }
+
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-accent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-border bg-surface;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* react-toastify, themed with the tokens above. */
+:root {
+  --toastify-color-dark: rgb(var(--raised));
+  --toastify-color-light: rgb(var(--surface));
+  --toastify-text-color-dark: rgb(var(--fg));
+  --toastify-text-color-light: rgb(var(--fg));
+  --toastify-color-success: rgb(var(--ok));
+  --toastify-color-error: rgb(var(--danger));
+  --toastify-font-family: inherit;
+}
