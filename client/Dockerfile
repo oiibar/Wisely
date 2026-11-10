@@ -11,7 +11,7 @@ ARG SITE_URL=http://localhost:3200
 RUN SITE_URL=${SITE_URL} npm run build
 
 # ---- runtime: unprivileged nginx (runs as uid 101, listens on 8080) ----
-FROM nginxinc/nginx-unprivileged:1.29-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31-alpine AS runtime
 ARG APP_VERSION=dev
 LABEL org.opencontainers.image.title="wisely-web" \
       org.opencontainers.image.version="${APP_VERSION}"
