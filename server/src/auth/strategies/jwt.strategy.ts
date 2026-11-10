@@ -3,18 +3,19 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IUser } from 'src/types/types';
+import { JwtPayload } from '../interfaces/jwt-payload.interface';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private configService: ConfigService) {
+  constructor(private readonly configService: ConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: 'secretus',
+      secretOrKey: configService.get('JWT_SECRET'),
     });
   }
 
-  async validate(payload: any): Promise<IUser> {
-    return { id: Number(payload.id), email: payload.email };
+  async validate(payload: JwtPayload): Promise<IUser> {
+    return { id: payload.id, email: payload.email };
   }
 }

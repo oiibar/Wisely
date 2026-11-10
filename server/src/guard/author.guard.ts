@@ -5,8 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { TransactionService } from './../transaction/transaction.service';
-import { CategoryService } from './../category/category.service';
+import { TransactionService } from '../transaction/transaction.service';
+import { CategoryService } from '../category/category.service';
 
 @Injectable()
 export class AuthorGuard implements CanActivate {
@@ -19,8 +19,12 @@ export class AuthorGuard implements CanActivate {
     const request = context.switchToHttp().getRequest();
     const user = request.user;
     const { id, type } = request.params;
-    let entity;
 
+    if (!user) {
+      throw new BadRequestException('User not authenticated');
+    }
+
+    let entity;
     switch (type) {
       case 'transaction':
         entity = await this.transactionService.findOne(id);
@@ -29,10 +33,26 @@ export class AuthorGuard implements CanActivate {
         entity = await this.categoryService.findOne(id);
         break;
       default:
-        throw new NotFoundException('Something went wrong!');
+        throw new NotFoundException(
+          `${type.charAt(0).toUpperCase() + type.slice(1)} not found`,
+        );
     }
 
-    if (entity && user && entity.user.id == user.id) return true;
-    throw new BadRequestException('Somethin went wrong!');
+    if (!entity) {
+      throw new NotFoundException(
+        `${type.charAt(0).toUpperCase() + type.slice(1)} not found`,
+      );
+    }
+
+    const isOwner = await this.isOwner(entity, user);
+    if (isOwner) return true;
+
+    throw new BadRequestException(
+      `You are not authorized to modify this ${type}`,
+    );
+  }
+
+  private async isOwner(entity: any, user: any): Promise<boolean> {
+    return entity.user?.id === user.id;
   }
 }

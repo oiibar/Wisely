@@ -1,8 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from 'src/user/user.service';
 import { JwtService } from '@nestjs/jwt';
-import * as argon2 from 'argon2';
 import { IUser } from 'src/types/types';
+import * as argon2 from 'argon2';
 
 @Injectable()
 export class AuthService {
@@ -13,20 +13,24 @@ export class AuthService {
 
   async validateUser(email: string, password: string): Promise<any> {
     const user = await this.userService.findOne(email);
-    const passwordVerify = await argon2.verify(user.password, password);
-
-    if (user && passwordVerify) {
-      return user;
+    if (!user) {
+      throw new UnauthorizedException('Email or password is incorrect');
     }
-    throw new BadRequestException('Email or password is incorrect');
+
+    const passwordVerify = await argon2.verify(user.password, password);
+    if (!passwordVerify) {
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
+    return { id: user.id, email: user.email };
   }
 
   async login(user: IUser) {
-    const { id, email } = user;
+    const payload = { id: user.id, email: user.email };
     return {
-      id,
-      email,
-      token: this.jwtService.sign({ id: user.id, email: user.email }),
+      id: user.id,
+      email: user.email,
+      token: this.jwtService.sign(payload),
     };
   }
 }
